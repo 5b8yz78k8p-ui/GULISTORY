@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>GULISTORY</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f4f7f2;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 1rem;
+      color: #2d3a2c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app-container { max-width: 480px; width: 100%; }
+    .header { text-align: center; margin-bottom: 1rem; padding-top: 1rem; }
+    .header h1 { font-size: 2rem; font-weight: 400; letter-spacing: 5px; color: #3a5a3a; text-transform: uppercase; font-family: 'Times New Roman', Georgia, serif; }
+    .header .subtitle { font-size: 0.8rem; color: #6b8b6b; letter-spacing: 3px; border-top: 1px solid #c8dac8; padding-top: 0.3rem; display: inline-block; }
+
+    .admin-panel { background: #eaf1e8; border-radius: 15px; padding: 0.7rem; margin-bottom: 1rem; border: 1px solid #c0d4c0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; }
+    .admin-toggle { background: #fff; border: 1.5px solid #5a7a5a; color: #3a5a3a; padding: 0.3rem 0.8rem; border-radius: 20px; cursor: pointer; font-size: 0.75rem; }
+    .admin-toggle.active { background: #4a6a4a; color: #fff; }
+    .admin-hint { font-size: 0.65rem; color: #6b8b6b; }
+
+    .password-popup { background: #fff; border-radius: 15px; padding: 1rem; border: 1px solid #c0d4c0; margin-bottom: 1rem; display: none; }
+    .password-popup.open { display: block; }
+    .password-popup input { width: 100%; padding: 0.5rem; border: 1.5px solid #d4e2d4; border-radius: 20px; font-size: 0.9rem; outline: none; margin-bottom: 0.5rem; }
+    .pwd-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+    .pwd-actions button { background: #fff; border: 1.5px solid #5a7a5a; padding: 0.3rem 0.8rem; border-radius: 20px; cursor: pointer; font-size: 0.75rem; }
+    .pwd-actions button.primary { background: #4a6a4a; color: #fff; }
+
+    .server-section { background: #f0f4ff; border-radius: 12px; padding: 0.7rem; margin-bottom: 0.8rem; border: 1px solid #5a7a5a; }
+    .server-section h4 { font-size: 0.75rem; color: #3a5a3a; margin-bottom: 0.4rem; text-align: center; }
+    .server-config input { width: 100%; padding: 0.4rem; border: 1px solid #d4d4d4; border-radius: 8px; font-size: 0.7rem; margin-top: 0.2rem; outline: none; }
+    .server-btn-row { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
+    .server-btn-row button { flex: 1; padding: 0.3rem; border: none; border-radius: 12px; font-size: 0.65rem; cursor: pointer; font-weight: 500; }
+    .btn-sync { background: #4a6a4a; color: #fff; }
+    .btn-load { background: #2196F3; color: #fff; }
+    .btn-sync:active, .btn-load:active { opacity: 0.8; }
+    #syncStatus { font-size: 0.65rem; color: #888; margin-top: 0.3rem; text-align: center; }
+
+    .card { background: #fff; border: 1px solid #dce8dc; border-radius: 18px; padding: 0.7rem; margin-bottom: 0.8rem; box-shadow: 0 4px 15px rgba(60,80,60,0.04); }
+    .product-image { width: 100%; height: 180px; background-size: cover; background-position: center; border-radius: 12px; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 3rem; background-color: #eaf2e8; position: relative; overflow: hidden; }
+    .product-emoji { z-index: 2; pointer-events: none; }
+    .product-title { font-size: 1rem; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.2rem; flex-wrap: wrap; gap: 0.3rem; }
+    .price { font-size: 0.9rem; font-weight: 500; color: #3a5a3a; background: #edf5ed; padding: 0.1rem 0.5rem; border-radius: 20px; }
+    .description { color: #6b7d6b; font-size: 0.75rem; margin: 0.3rem 0 0.4rem; padding-left: 0.5rem; border-left: 2px solid #b4ccb4; }
+    .details-row { display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; }
+    .choose-btn { background: #fff; border: 1.5px solid #5a7a5a; color: #3a5a3a; padding: 0.3rem 0.8rem; border-radius: 20px; cursor: pointer; font-size: 0.75rem; font-weight: 500; }
+    .choose-btn:active { background: #4a6a4a; color: #fff; }
+    .remove-btn { background: none; border: 1px solid #c8d8c0; color: #8a7a6a; border-radius: 15px; padding: 0.15rem 0.5rem; font-size: 0.6rem; cursor: pointer; }
+    .delete-product-btn { background: #ff5252; color: #fff; border: none; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.65rem; cursor: pointer; }
+
+    .photo-upload-input { display: none; }
+    .image-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; border-radius: 12px; color: #fff; cursor: pointer; }
+    .product-image:hover .image-overlay { opacity: 1; }
+    .image-overlay span { background: #2d3a2ccc; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.7rem; }
+    .reset-photo-btn { position: absolute; bottom: 5px; right: 8px; background: #ffffffdd; border: 1px solid #b0c8b0; border-radius: 12px; padding: 0.1rem 0.4rem; font-size: 0.5rem; cursor: pointer; z-index: 6; }
+
+    .admin-edit-input, .admin-edit-textarea { width: 100%; padding: 0.25rem 0.4rem; border: 1.5px dashed #5a7a5a; border-radius: 8px; font-size: 0.75rem; background: #fafff7; outline: none; }
+    .admin-edit-textarea { resize: vertical; min-height: 30px; }
+    .admin-edit-price { width: 70px; text-align: right; }
+
+    .add-product-section { background: #eaf1e8; border-radius: 12px; padding: 0.6rem; margin-bottom: 0.8rem; border: 2px dashed #5a7a5a; text-align: center; }
+    .add-product-btn { background: #4a6a4a; color: #fff; border: none; padding: 0.4rem 1.2rem; border-radius: 20px; font-size: 0.8rem; cursor: pointer; }
+
+    .cart-panel { margin-top: 0.8rem; background: #fff; border-radius: 18px; padding: 0.8rem; border: 1px solid #dce8dc; text-align: center; }
+    .cart-panel h3 { font-size: 0.8rem; color: #5a7a5a; margin-bottom: 0.3rem; }
+    .cart-item { background: #f7faf5; border-radius: 10px; padding: 0.4rem 0.5rem; margin: 0.15rem 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; }
+    .total-box { margin-top: 0.5rem; font-size: 0.9rem; font-weight: 500; color: #3a5a3a; display: flex; justify-content: space-between; border-top: 1px solid #dce8dc; padding-top: 0.5rem; }
+
+    .pay-box { margin-top: 0.6rem; padding: 0.8rem; background: #fffbe6; border-radius: 12px; border: 2px solid #FFDD2D; text-align: center; }
+    .pay-box .pay-phone { font-size: 1.3rem; font-weight: 700; color: #000; background: #fff; padding: 0.2rem 0.6rem; border-radius: 10px; display: inline-block; border: 2px dashed #4a6a4a; }
+    .pay-box .pay-sum { font-size: 1rem; font-weight: 600; color: #4a6a4a; margin: 0.3rem 0; }
+
+    .delivery-options { display: flex; gap: 0.3rem; margin: 0.3rem 0; }
+    .delivery-option { flex: 1; padding: 0.4rem; border: 2px solid #d4e2d4; border-radius: 10px; cursor: pointer; font-size: 0.7rem; }
+    .delivery-option.active { border-color: #4a6a4a; background: #e8f5e9; }
+    .delivery-option input { display: none; }
+
+    .order-form { text-align: left; margin: 0.4rem 0; }
+    .order-form label { font-size: 0.7rem; color: #5a7a5a; display: block; margin: 0.2rem 0 0.1rem; }
+    .order-form input, .order-form textarea { width: 100%; padding: 0.4rem; border: 1.5px solid #d4e2d4; border-radius: 10px; font-size: 0.75rem; outline: none; }
+    .order-form textarea { resize: vertical; min-height: 35px; }
+
+    .copy-btn { width: 100%; padding: 0.6rem; border-radius: 20px; border: none; font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-top: 0.3rem; }
+    .copy-btn:active { transform: scale(0.96); }
+    .btn-num { background: #FFDD2D; color: #000; }
+    .btn-sum { background: #2d3a2c; color: #fff; }
+    .btn-order { background: #4CAF50; color: #fff; }
+
+    .category-tabs { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; }
+    .tab-btn { background: #fff; border: 1px solid #d4e2d4; color: #5a7a5a; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.65rem; cursor: pointer; }
+    .tab-btn.active { background: #4a6a4a; color: #fff; }
+
+    .footer-note { font-size: 0.6rem; color: #a0b8a0; text-align: center; margin-top: 0.8rem; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <h1>GULISTORY</h1>
+    <div class="subtitle">сумки & платки</div>
+  </div>
+
+  <div class="admin-panel">
+    <span style="font-size:0.75rem;">🔐 Админ</span>
+    <div>
+      <button class="admin-toggle" id="adminToggle">Войти</button>
+      <span class="admin-hint" id="adminStatus">гость</span>
+    </div>
+  </div>
+
+  <div class="password-popup" id="passwordPopup">
+    <label>Пароль:</label>
+    <input type="password" id="pwdInput" placeholder="••••••••">
+    <div class="pwd-actions">
+      <button id="pwdCancel">Отмена</button>
+      <button class="primary" id="pwdConfirm">Войти</button>
+    </div>
+  </div>
+
+  <div class="server-section" id="serverSection" style="display:none;">
+    <h4>🖥 Синхронизация GitHub</h4>
+    <input type="text" id="ghUser" placeholder="Имя пользователя GitHub">
+    <input type="text" id="ghRepo" placeholder="Название репозитория">
+    <input type="password" id="ghToken" placeholder="Токен GitHub">
+    <div class="server-btn-row">
+      <button class="btn-sync" id="btnSyncToGitHub">📤 Сохранить</button>
+      <button class="btn-load" id="btnLoadFromGitHub">📥 Загрузить</button>
+    </div>
+    <div id="syncStatus"></div>
+  </div>
+
+  <div class="category-tabs">
+    <button class="tab-btn active" data-category="all">всё</button>
+    <button class="tab-btn" data-category="bag">👜 сумки</button>
+    <button class="tab-btn" data-category="scarf">🧣 платки</button>
+  </div>
+
+  <div class="add-product-section" id="addProductSection" style="display:none;">
+    <button class="add-product-btn" id="addProductBtn">➕ Добавить товар</button>
+  </div>
+
+  <div id="catalog"></div>
+
+  <div class="cart-panel">
+    <h3>✧ корзина ✧</h3>
+    <div id="cartContainer"><div style="color:#a0b0a0;padding:0.5rem;">пусто</div></div>
+    <div class="total-box" id="totalBox" style="display:none;">
+      <span>Итого</span>
+      <span id="totalPrice">0 ₽</span>
+    </div>
+
+    <div class="pay-box" id="payBox" style="display:none;">
+      <div style="font-weight:600;color:#3a5a3a;">📦 Оформление</div>
+      <div class="delivery-options">
+        <label class="delivery-option active" id="optDelivery"><input type="radio" name="delivery" value="delivery" checked> 🚚 Доставка</label>
+        <label class="delivery-option" id="optPickup"><input type="radio" name="delivery" value="pickup"> 🏠 Самовывоз</label>
+      </div>
+      <div class="order-form" id="deliveryForm">
+        <label>👤 Имя:</label><input type="text" id="customerName" placeholder="Иван">
+        <label>📱 Телефон:</label><input type="tel" id="customerPhone" placeholder="+79001234567">
+        <label>📍 Адрес:</label><textarea id="customerAddress" placeholder="Город, улица"></textarea>
+      </div>
+      <div style="font-weight:600;color:#3a5a3a;margin-top:0.5rem;">💳 Номер для перевода:</div>
+      <div class="pay-phone">89280048199</div>
+      <div class="pay-sum">Сумма: <span id="paySum">0 ₽</span></div>
+      <button class="copy-btn btn-num" id="copyPhone">📋 Скопировать номер</button>
+      <button class="copy-btn btn-sum" id="copyAll">📋 Номер + сумма</button>
+      <button class="copy-btn btn-order" id="confirmOrder">✅ Оформить заказ</button>
+    </div>
+  </div>
+
+  <div class="footer-note">gulistory — тихая роскошь</div>
+</div>
+
+<script>
+  const STORAGE_KEYS = {
+    products: 'gulistory_products',
+    edits: 'gulistory_edits',
+    cart: 'gulistory_cart',
+    photos: 'gulistory_photos',
+    ghConfig: 'gh_config'
+  };
+
+  const ADMIN_PASSWORD = 'gulistory2026';
+  const SELLER_PHONE = '89280048199';
+  const PRICE_FORMATTER = new Intl.NumberFormat('ru-RU');
+
+  const state = {
+    isAdmin: false,
+    cart: [],
+    currentCategory: 'all',
+    deliveryMethod: 'delivery',
+    photoMap: new Map(),
+    productIdCounter: 100,
+    productEdits: {},
+    baseProducts: []
+  };
+
+  const elements = {
+    adminToggle: document.getElementById('adminToggle'),
+    adminStatus: document.getElementById('adminStatus'),
+    passwordPopup: document.getElementById('passwordPopup'),
+    pwdInput: document.getElementById('pwdInput'),
+    pwdCancel: document.getElementById('pwdCancel'),
+    pwdConfirm: document.getElementById('pwdConfirm'),
+    serverSection: document.getElementById('serverSection'),
+    ghUser: document.getElementById('ghUser'),
+    ghRepo: document.getElementById('ghRepo'),
+    ghToken: document.getElementById('ghToken'),
+    btnSyncToGitHub: document.getElementById('btnSyncToGitHub'),
+    btnLoadFromGitHub: document.getElementById('btnLoadFromGitHub'),
+    syncStatus: document.getElementById('syncStatus'),
+    addProductSection: document.getElementById('addProductSection'),
+    addProductBtn: document.getElementById('addProductBtn'),
+    catalog: document.getElementById('catalog'),
+    cartContainer: document.getElementById('cartContainer'),
+    totalBox: document.getElementById('totalBox'),
+    totalPrice: document.getElementById('totalPrice'),
+    payBox: document.getElementById('payBox'),
+    paySum: document.getElementById('paySum'),
+    optDelivery: document.getElementById('optDelivery'),
+    optPickup: document.getElementById('optPickup'),
+    deliveryForm: document.getElementById('deliveryForm'),
+    customerName: document.getElementById('customerName'),
+    customerPhone: document.getElementById('customerPhone'),
+    customerAddress: document.getElementById('customerAddress'),
+    copyPhone: document.getElementById('copyPhone'),
+    copyAll: document.getElementById('copyAll'),
+    confirmOrder: document.getElementById('confirmOrder'),
+    tabButtons: Array.from(document.querySelectorAll('.tab-btn'))
+  };
+
+  const defaultProducts = [
+    { id: 1, category: 'bag', title: 'Сумка «Тишина»', price: 8900, desc: 'Мягкая сумка-тоут оливкового оттенка.', emoji: '👜' },
+    { id: 2, category: 'bag', title: 'Сумка «Шалфей»', price: 12400, desc: 'Кросс-боди цвета сухого шалфея.', emoji: '👝' },
+    { id: 3, category: 'scarf', title: 'Платок «Луговой»', price: 4200, desc: 'Нежный платок с принтом. 90×90 см.', emoji: '🧣' },
+    { id: 4, category: 'scarf', title: 'Платок «Мята»', price: 3800, desc: 'Лёгкий платок мятного оттенка.', emoji: '🧣' },
+    { id: 5, category: 'bag', title: 'Сумка «Роща»', price: 7600, desc: 'Структурированная сумка зелёного цвета.', emoji: '👜' },
+    { id: 6, category: 'scarf', title: 'Платок «Ива»', price: 5100, desc: 'Тёплый платок, серебристая полынь.', emoji: '🧣' }
+  ];
+
+  const utils = {
+    formatPrice(value) { return `${PRICE_FORMATTER.format(value)} ₽`; },
+    loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    },
+    saveJSON(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    },
+    serializeData(value) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(value))));
+    },
+    deserializeData(content) {
+      return JSON.parse(decodeURIComponent(escape(atob(content))));
+    },
+    setSyncStatus(message, type = 'info') {
+      elements.syncStatus.textContent = message;
+      elements.syncStatus.style.color = type === 'success' ? '#2e7d32' : type === 'error' ? '#c0392b' : '#888';
+    }
+  };
+
+  function loadState() {
+    state.productEdits = utils.loadJSON(STORAGE_KEYS.edits, {});
+    state.cart = utils.loadJSON(STORAGE_KEYS.cart, []);
+    const savedPhotos = utils.loadJSON(STORAGE_KEYS.photos, {});
+    Object.entries(savedPhotos).forEach(([key, value]) => state.photoMap.set(Number(key), value));
+
+    const savedProducts = utils.loadJSON(STORAGE_KEYS.products, null);
+    state.baseProducts = Array.isArray(savedProducts) && savedProducts.length ? savedProducts : defaultProducts.slice();
+    state.productIdCounter = state.baseProducts.reduce((maxId, item) => Math.max(maxId, item.id), state.productIdCounter) + 1;
+
+    const gh = utils.loadJSON(STORAGE_KEYS.ghConfig, {});
+    elements.ghUser.value = gh.user || '';
+    elements.ghRepo.value = gh.repo || '';
+    elements.ghToken.value = gh.token || '';
+  }
+
+  function saveCart() { utils.saveJSON(STORAGE_KEYS.cart, state.cart); }
+  function saveProducts() { utils.saveJSON(STORAGE_KEYS.products, state.baseProducts); }
+  function saveEdits() { utils.saveJSON(STORAGE_KEYS.edits, state.productEdits); }
+  function savePhotos() { utils.saveJSON(STORAGE_KEYS.photos, Object.fromEntries(state.photoMap)); }
+  function saveGitHubConfig(config) { utils.saveJSON(STORAGE_KEYS.ghConfig, config); }
+
+  function getProducts() {
+    return state.baseProducts.map(product => ({ ...product, ...state.productEdits[product.id] }));
+  }
+
+  function getProductById(id) {
+    return getProducts().find(product => product.id === id);
+  }
+
+  function getTotal() {
+    return state.cart.reduce((sum, id) => sum + (getProductById(id)?.price || 0), 0);
+  }
+
+  function getGithubConfig() {
+    return {
+      user: elements.ghUser.value.trim(),
+      repo: elements.ghRepo.value.trim(),
+      token: elements.ghToken.value.trim()
+    };
+  }
+
+  async function syncToGitHub() {
+    const config = getGithubConfig();
+    if (!config.user || !config.repo || !config.token) {
+      utils.setSyncStatus('❌ Заполни все поля!', 'error');
+      return;
+    }
+
+    saveGitHubConfig(config);
+    utils.setSyncStatus('⏳ Сохраняю...', 'info');
+
+    const payload = {
+      products: state.baseProducts,
+      edits: state.productEdits,
+      photos: Object.fromEntries(state.photoMap)
+    };
+
+    const endpoint = `https://api.github.com/repos/${config.user}/${config.repo}/contents/data.json`;
+    let sha;
+
+    try {
+      const response = await fetch(endpoint, { headers: { Authorization: `token ${config.token}` } });
+      if (response.ok) {
+        const data = await response.json();
+        sha = data.sha;
+      }
+    } catch (error) {
+      // ignore fetch errors; will retry on PUT
+    }
+
+    try {
+      const body = { message: 'Update GULISTORY data', content: utils.serializeData(payload) };
+      if (sha) body.sha = sha;
+
+      const response = await fetch(endpoint, {
+        method: 'PUT',
+        headers: {
+          Authorization: `token ${config.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (response.ok) {
+        utils.setSyncStatus('✅ Сохранено!', 'success');
+      } else {
+        utils.setSyncStatus('❌ Ошибка при сохранении', 'error');
+      }
+    } catch (error) {
+      utils.setSyncStatus('❌ Нет связи', 'error');
+    }
+  }
+
+  async function loadFromGitHub() {
+    const config = getGithubConfig();
+    if (!config.user || !config.repo) {
+      utils.setSyncStatus('❌ Введи пользователя и репо!', 'error');
+      return;
+    }
+
+    saveGitHubConfig(config);
+    utils.setSyncStatus('⏳ Загружаю...', 'info');
+
+    const endpoint = `https://api.github.com/repos/${config.user}/${config.repo}/contents/data.json`;
+
+    try {
+      const response = await fetch(endpoint, config.token ? { headers: { Authorization: `token ${config.token}` } } : {});
+      if (!response.ok) {
+        utils.setSyncStatus(response.status === 404 ? '⚠️ Файл не найден' : '❌ Ошибка при загрузке', 'error');
+        return;
+      }
+
+      const data = await response.json();
+      const payload = utils.deserializeData(data.content);
+
+      if (Array.isArray(payload.products)) {
+        state.baseProducts = payload.products;
+        state.productIdCounter = Math.max(state.productIdCounter, ...state.baseProducts.map(product => product.id) + 1);
+        saveProducts();
+      }
+
+      if (payload.edits && typeof payload.edits === 'object') {
+        state.productEdits = payload.edits;
+        saveEdits();
+      }
+
+      if (payload.photos && typeof payload.photos === 'object') {
+        state.photoMap.clear();
+        Object.entries(payload.photos).forEach(([key, value]) => state.photoMap.set(Number(key), value));
+        savePhotos();
+      }
+
+      renderCatalog();
+      utils.setSyncStatus('✅ Загружено!', 'success');
+    } catch (error) {
+      utils.setSyncStatus('❌ Нет связи', 'error');
+    }
+  }
+
+  function toggleAdminMode(enable) {
+    state.isAdmin = enable;
+    elements.adminToggle.classList.toggle('active', enable);
+    elements.adminToggle.textContent = enable ? 'Выйти (админ)' : 'Войти';
+    elements.adminStatus.textContent = enable ? 'админ' : 'гость';
+    elements.addProductSection.style.display = enable ? 'block' : 'none';
+    elements.serverSection.style.display = enable ? 'block' : 'none';
+    renderCatalog();
+  }
+
+  function openPasswordPopup() {
+    elements.passwordPopup.classList.add('open');
+    elements.pwdInput.value = '';
+    elements.pwdInput.focus();
+  }
+
+  function closePasswordPopup() {
+    elements.passwordPopup.classList.remove('open');
+  }
+
+  function authenticateAdmin() {
+    if (elements.pwdInput.value === ADMIN_PASSWORD) {
+      closePasswordPopup();
+      toggleAdminMode(true);
+    } else {
+      alert('Неверный пароль!');
+    }
+  }
+
+  function addNewProduct() {
+    const title = prompt('Название товара:');
+    if (!title) return;
+
+    const rawPrice = prompt('Цена (число):');
+    const price = parseFloat(rawPrice);
+    if (!rawPrice || Number.isNaN(price) || price <= 0) {
+      alert('Неверная цена');
+      return;
+    }
+
+    const desc = prompt('Описание:') || '';
+    const category = prompt('Категория (bag/scarf):', 'bag') === 'scarf' ? 'scarf' : 'bag';
+    const emoji = category === 'scarf' ? '🧣' : '👜';
+
+    state.baseProducts.push({
+      id: state.productIdCounter++,
+      category,
+      title,
+      price,
+      desc,
+      emoji
+    });
+
+    saveProducts();
+    renderCatalog();
+  }
+
+  function deleteProduct(id) {
+    if (!confirm('Удалить товар?')) return;
+
+    state.baseProducts = state.baseProducts.filter(product => product.id !== id);
+    state.photoMap.delete(id);
+    delete state.productEdits[id];
+    state.cart = state.cart.filter(productId => productId !== id);
+
+    saveProducts();
+    savePhotos();
+    saveEdits();
+    saveCart();
+    renderCatalog();
+    renderCart();
+  }
+
+  function saveProductEdit(id, field, value) {
+    if (!state.productEdits[id]) state.productEdits[id] = {};
+    state.productEdits[id][field] = field === 'price' ? (parseFloat(value) || 0) : value;
+    saveEdits();
+  }
+
+  function createCard(product) {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const photo = state.photoMap.get(product.id);
+    const imageWrapper = document.createElement('div');
+    imageWrapper.className = 'product-image';
+    if (photo) imageWrapper.style.backgroundImage = `url(${photo})`;
+
+    if (!photo) {
+      const emoji = document.createElement('span');
+      emoji.className = 'product-emoji';
+      emoji.textContent = product.emoji;
+      imageWrapper.appendChild(emoji);
+    }
+
+    if (state.isAdmin) {
+      const overlay = document.createElement('label');
+      overlay.className = 'image-overlay';
+      overlay.htmlFor = `ph-${product.id}`;
+      overlay.innerHTML = '<span>📷</span>';
+      imageWrapper.appendChild(overlay);
+
+      if (photo) {
+        const resetButton = document.createElement('button');
+        resetButton.className = 'reset-photo-btn';
+        resetButton.type = 'button';
+        resetButton.dataset.id = product.id;
+        resetButton.textContent = '✕';
+        resetButton.addEventListener('click', () => {
+          state.photoMap.delete(product.id);
+          savePhotos();
+          renderCatalog();
+        });
+        imageWrapper.appendChild(resetButton);
+      }
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.className = 'photo-upload-input';
+      fileInput.id = `ph-${product.id}`;
+      fileInput.addEventListener('change', event => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = loadEvent => {
+          state.photoMap.set(product.id, loadEvent.target.result);
+          savePhotos();
+          renderCatalog();
+        };
+        reader.readAsDataURL(file);
+      });
+      imageWrapper.appendChild(fileInput);
+    }
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'product-title';
+
+    if (state.isAdmin) {
+      const titleInput = document.createElement('input');
+      titleInput.className = 'admin-edit-input';
+      titleInput.value = product.title;
+      titleInput.dataset.field = 'title';
+      titleInput.dataset.id = product.id;
+      titleInput.addEventListener('input', event => saveProductEdit(product.id, 'title', event.target.value));
+      titleRow.appendChild(titleInput);
+
+      const priceInput = document.createElement('input');
+      priceInput.className = 'admin-edit-input admin-edit-price';
+      priceInput.type = 'number';
+      priceInput.value = product.price;
+      priceInput.dataset.field = 'price';
+      priceInput.dataset.id = product.id;
+      priceInput.addEventListener('input', event => saveProductEdit(product.id, 'price', event.target.value));
+      titleRow.appendChild(priceInput);
+    } else {
+      const titleText = document.createElement('span');
+      titleText.textContent = product.title;
+      titleRow.appendChild(titleText);
+
+      const priceLabel = document.createElement('span');
+      priceLabel.className = 'price';
+      priceLabel.textContent = utils.formatPrice(product.price);
+      titleRow.appendChild(priceLabel);
+    }
+
+    const description = document.createElement(state.isAdmin ? 'textarea' : 'div');
+    description.className = state.isAdmin ? 'admin-edit-textarea' : 'description';
+    description.textContent = product.desc;
+    if (state.isAdmin) {
+      description.dataset.field = 'desc';
+      description.dataset.id = product.id;
+      description.addEventListener('input', event => saveProductEdit(product.id, 'desc', event.target.value));
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'details-row';
+
+    const chooseButton = document.createElement('button');
+    chooseButton.type = 'button';
+    chooseButton.className = 'choose-btn';
+    chooseButton.textContent = 'В корзину';
+    chooseButton.addEventListener('click', () => {
+      if (!state.cart.includes(product.id)) {
+        state.cart.push(product.id);
+        saveCart();
+        renderCart();
+      }
+    });
+    actions.appendChild(chooseButton);
+
+    if (state.isAdmin) {
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-product-btn';
+      deleteButton.dataset.id = product.id;
+      deleteButton.textContent = '🗑';
+      deleteButton.addEventListener('click', () => deleteProduct(product.id));
+      actions.appendChild(deleteButton);
+    }
+
+    card.append(imageWrapper, titleRow, description, actions);
+    return card;
+  }
+
+  function renderCatalog() {
+    elements.catalog.innerHTML = '';
+    const products = getProducts().filter(product => state.currentCategory === 'all' || product.category === state.currentCategory);
+    const fragment = document.createDocumentFragment();
+
+    products.forEach(product => fragment.appendChild(createCard(product)));
+    elements.catalog.appendChild(fragment);
+  }
+
+  function renderCart() {
+    if (!state.cart.length) {
+      elements.cartContainer.innerHTML = '<div style="color:#a0b0a0;">пусто</div>';
+      elements.totalBox.style.display = 'none';
+      elements.payBox.style.display = 'none';
+      return;
+    }
+
+    elements.totalBox.style.display = 'flex';
+    elements.payBox.style.display = 'block';
+    const total = getTotal();
+    elements.totalPrice.textContent = utils.formatPrice(total);
+    elements.paySum.textContent = utils.formatPrice(total);
+
+    elements.cartContainer.innerHTML = state.cart.map(id => {
+      const product = getProductById(id);
+      if (!product) return '';
+      return `
+        <div class="cart-item">
+          <span>${product.emoji} ${product.title}</span>
+          <span>${utils.formatPrice(product.price)} <button type="button" class="remove-btn" data-id="${product.id}">убрать</button></span>
+        </div>
+      `;
+    }).join('');
+
+    Array.from(elements.cartContainer.querySelectorAll('.remove-btn')).forEach(button => {
+      button.addEventListener('click', () => {
+        state.cart = state.cart.filter(item => item !== Number(button.dataset.id));
+        saveCart();
+        renderCart();
+      });
+    });
+  }
+
+  function setDeliveryMode(mode) {
+    state.deliveryMethod = mode;
+    elements.optDelivery.classList.toggle('active', mode === 'delivery');
+    elements.optPickup.classList.toggle('active', mode === 'pickup');
+    elements.deliveryForm.style.display = mode === 'delivery' ? 'block' : 'none';
+  }
+
+  function copyToClipboard(text, successMessage) {
+    navigator.clipboard.writeText(text)
+      .then(() => alert(`✅ ${successMessage}`))
+      .catch(() => alert('❌ Не удалось скопировать')); 
+  }
+
+  function confirmOrder() {
+    const name = elements.customerName.value.trim();
+    const phone = elements.customerPhone.value.trim();
+    if (!name || !phone) {
+      alert('Введи имя и телефон!');
+      return;
+    }
+
+    alert(`✅ Заказ оформлен!\n\nИмя: ${name}\nТелефон: ${phone}\nСумма: ${utils.formatPrice(getTotal())}\n\nПереведи на номер ${SELLER_PHONE}`);
+    state.cart = [];
+    saveCart();
+    renderCart();
+    elements.customerName.value = '';
+    elements.customerPhone.value = '';
+    elements.customerAddress.value = '';
+  }
+
+  function attachEventListeners() {
+    elements.btnSyncToGitHub.addEventListener('click', syncToGitHub);
+    elements.btnLoadFromGitHub.addEventListener('click', loadFromGitHub);
+    elements.adminToggle.addEventListener('click', () => state.isAdmin ? toggleAdminMode(false) : openPasswordPopup());
+    elements.pwdCancel.addEventListener('click', closePasswordPopup);
+    elements.pwdConfirm.addEventListener('click', authenticateAdmin);
+    elements.addProductBtn.addEventListener('click', addNewProduct);
+    elements.optDelivery.addEventListener('click', () => setDeliveryMode('delivery'));
+    elements.optPickup.addEventListener('click', () => setDeliveryMode('pickup'));
+    elements.copyPhone.addEventListener('click', () => copyToClipboard(SELLER_PHONE, SELLER_PHONE));
+    elements.copyAll.addEventListener('click', () => copyToClipboard(`${SELLER_PHONE} ${getTotal()}₽`, 'Номер и сумма скопированы'));
+    elements.confirmOrder.addEventListener('click', confirmOrder);
+
+    elements.tabButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        elements.tabButtons.forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        state.currentCategory = button.dataset.category;
+        renderCatalog();
+      });
+    });
+  }
+
+  function init() {
+    loadState();
+    attachEventListeners();
+    setDeliveryMode('delivery');
+    toggleAdminMode(false);
+    renderCatalog();
+    renderCart();
+  }
+
+  init();
+</script>
+</body>
+</html>
